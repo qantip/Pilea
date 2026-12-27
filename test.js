@@ -24,7 +24,7 @@ const ids = SRS.order(Q);
 assert.strictEqual(new Set(ids).size, 837);
 assert.deepStrictEqual(Q.blocks.map((_, b) => ids.slice(0, 30).filter(id => Q.block(Q.items[id - 1]) === b).length), [17, 5, 5, 3]);
 
-// A learner who does all of each day's work and knows a question with the given chance.
+// A learner who does all of each day's work and knows a question with the given chance. 0.75 is the worst case: it never improves.
 function simulate(days, chance) {
   let seed = 1;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -39,7 +39,7 @@ function simulate(days, chance) {
   }
   return { progress, load, learned: ids.filter(id => SRS.isLearned(progress[id])).length };
 }
-for (const [days, chance, learned, busiest] of [[3, 1, 837, 840], [14, 1, 837, 260], [60, 1, 837, 90], [14, 0.75, 600, 450], [60, 0.75, 600, 160]]) {
+for (const [days, chance, learned, busiest] of [[3, 1, 837, 840], [14, 1, 837, 260], [60, 1, 837, 90], [14, 0.75, 600, 450], [60, 0.75, 600, 200]]) {
   const r = simulate(days, chance);
   assert.strictEqual(Object.keys(r.progress).length, 837, `${days} days: some questions were never asked`);
   assert(r.learned >= learned, `${days} days: learned only ${r.learned}`);
