@@ -1,7 +1,7 @@
 # Pilea: plán
 
 Příprava na teoretickou část zkoušky odborné způsobilosti pro zbrojní oprávnění.
-Stav: schváleno 27. 12. 2026. **Hotové úlohy: 0 až 7.** Další na řadě: 8. Úloha 2c čeká na web MV. Test: `node test.js`.
+Stav: schváleno 27. 12. 2026. **Hotové úlohy: 0 až 8 a kontrola z úlohy 9.** Zbývá nasazení. Úloha 2c čeká na web MV. Test: `node test.js`.
 
 ## 1. Fakta o zkoušce
 
@@ -96,8 +96,15 @@ První použitelná verze je po úloze 6. Paragrafy (8) ji neblokují.
 - Poslední pětina času do zkoušky je jen na opakování. Bez data přibývá 20 nových otázek denně.
 - Nová otázka se rovnou ptá, bez úvodní karty z DESIGN-FUNDAMENTALS (u stovek otázek by zdvojnásobila čas).
 - Zodpovězené otázky ze zkoušky se počítají i do učení.
-- Paragraf po chybě doplní úloha 8.
+
 - Záloha je jeden profil v souboru; načtení ho vždy přidá jako nový. Rozpracovaná zkouška se neukládá.
+
+**Paragrafy (úloha 8)**
+- Zdroj má 610 otázek. Zbylých 38 právních a bezpečnostních otázek nemá jedno jasné ustanovení, zůstaly bez zdroje. Nauka a zdravotnické minimum zdroj nemají.
+- Návrhy od Sonnetu dokládá doslovná citace; každý se porovnal s textem předpisu a sporné přečetl Opus.
+- **Rozpor v klíči ministerstva:** otázky 185 a 186 uvádějí pokutu do 50 000 Kč, zákon č. 90/2024 Sb. v § 142 odst. 6 písm. c) 100 000 Kč. Aplikace drží klíč ministerstva a zdroj u nich neukazuje. Ověřit, až web MV poběží.
+
+**Vydání nové verze:** zvednout číslo v `CACHE` v `sw.js`, jinak se k uživatelům nedostane.
 
 ## 7. Rizika
 

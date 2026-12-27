@@ -2,7 +2,7 @@
 // Change the cache version with every release, otherwise nobody gets it.
 importScripts('questions.js');
 const PREFIX = 'pilea-';
-const CACHE = PREFIX + 'v4';
+const CACHE = PREFIX + 'v5';
 const FONTS = ['sans-latin-300', 'sans-latin-400', 'sans-latin-600', 'sans-latin-ext-300', 'sans-latin-ext-400', 'sans-latin-ext-600', 'mono-latin-400', 'mono-latin-ext-400'];
 const SHELL = ['./', 'index.html', 'styles.css', 'questions.js', 'srs.js', 'exam.js', 'backup.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   ...FONTS.map(f => `fonts/ibm-plex-${f}-normal.woff2`),
