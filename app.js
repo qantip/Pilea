@@ -487,6 +487,18 @@
     });
   }
 
+  // Chrome says when the app can be installed. Other browsers never do and the bar stays hidden.
+  const installBar = document.querySelector('.install');
+  let installPrompt;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; installBar.hidden = false; });
+  addEventListener('appinstalled', () => { installBar.hidden = true; });
+  installBar.onclick = e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    installBar.hidden = true;
+    if ('install' in button.dataset) installPrompt.prompt();
+  };
+
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.matches('input, select') || document.querySelector('dialog[open]')) return;
     onKey(e);

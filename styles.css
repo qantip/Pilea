@@ -165,6 +165,9 @@ h1, h2, h3 { font-weight: 400; margin: 0; }
 .shell__profile svg { display: block; flex: none; width: 20px; height: 20px; }
 .shell__profile span { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 
+.install { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; background: var(--layer); border-bottom: 1px solid var(--border-subtle); }
+.install span { flex: 1 1 200px; }
+
 /* ---------- Page ---------- */
 .page { max-width: 1056px; margin: 0 auto; padding: 32px 16px 64px; outline: none; }
 html { -webkit-tap-highlight-color: transparent; }
