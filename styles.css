@@ -494,6 +494,9 @@ a.profiles__item:hover { color: var(--text); text-decoration: none; }
 .review__a--ok svg { fill: var(--success); }
 .review__a--bad svg { fill: var(--error); }
 
+.source { margin: 4px 0 0; font-size: 12px; line-height: 16px; color: var(--text-2); }
+.review__item .source, .qitem .source { margin-left: 28px; }
+
 /* ---------- Exam ---------- */
 .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .facts b { font-family: var(--mono); font-weight: 400; }

@@ -21,6 +21,15 @@ assert.deepStrictEqual(fs.readdirSync('images').sort(), [...new Set(Q.items.filt
 
 assert.deepStrictEqual(Q.blocks.map((_, b) => Q.items.filter(q => Q.block(q) === b).length), [613, 130, 56, 38]);
 
+// Sources
+assert.deepStrictEqual(Q.source({ s: '2024-90 p20-3-a' }), { text: '§ 20 odst. 3 písm. a) zákona č. 90/2024 Sb.', url: 'https://www.zakonyprolidi.cz/cs/2024-90#p20-3-a' });
+assert.deepStrictEqual(Q.source({ s: '2024-90 p7-0-e-1' }), { text: '§ 7 písm. e) bod 1 zákona č. 90/2024 Sb.', url: 'https://www.zakonyprolidi.cz/cs/2024-90#p7-1-e-1' });
+assert.strictEqual(Q.source({ s: '2025-238 P2:1.1' }).text, 'příloha č. 2 nařízení vlády č. 238/2025 Sb., bod 1.1');
+assert.strictEqual(Q.source({}), null);
+const sourced = Q.items.filter(q => q.s);
+assert.strictEqual(sourced.length, 610);
+for (const q of sourced) assert(/^(\d{4}-\d+) ((p\d+[a-z]*|cl\d+)(-\w+)*|P\d(:[\d.]+)?)$/.test(q.s) && Q.laws[q.s.split(' ')[0]], `${q.id}: source ${q.s}`);
+
 // Learning plan
 const ids = SRS.order(Q);
 assert.strictEqual(new Set(ids).size, 837);
@@ -103,11 +112,11 @@ refused.forEach((text, i) => assert.throws(() => readBack(text), /Pilei|poškoze
   const on = {}, deleted = [];
   let shell;
   const caches = {
-    open: async () => ({ addAll: async list => { shell = list; } }),
+    open: async () => ({ addAll: async list => { shell = list.map(r => r.url); } }),
     keys: async () => ['salix-v9', 'pilea-v0', fs.readFileSync('sw.js', 'utf8').match(/PREFIX \+ '(.+)'/)[1].replace(/^/, 'pilea-')],
     delete: async k => deleted.push(k),
   };
-  const ctx = vm.createContext({ caches, self: { addEventListener: (type, fn) => { on[type] = fn; } } });
+  const ctx = vm.createContext({ caches, Request: function (url) { this.url = url; }, self: { skipWaiting() {}, addEventListener: (type, fn) => { on[type] = fn; } } });
   ctx.importScripts = f => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx);
   vm.runInContext(fs.readFileSync('sw.js', 'utf8'), ctx);
   const fire = type => { let p; on[type]({ waitUntil: x => { p = x; } }); return p; };

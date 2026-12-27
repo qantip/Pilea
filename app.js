@@ -52,6 +52,10 @@
   const head = (title, text = '') => `<div class="page-head"><h1>${title}</h1>${text && `<p>${text}</p>`}</div>`;
   const warning = () => (saveFailed ? '<div class="notice notice--error" role="alert"><div>Postup se nedaří uložit. Prohlížeč má plné nebo zakázané úložiště.</div></div>' : '');
   const picture = q => (q.img ? `<img class="q__img" loading="lazy" src="images/${q.img}.webp" alt="Obrázek k otázce">` : '');
+  const source = q => {
+    const s = QUESTIONS.source(q);
+    return s ? `<p class="source">Zdroj: <a href="${s.url}" target="_blank" rel="noopener">${s.text}</a></p>` : '';
+  };
   const progressBar = (label, done, total) => `<div class="progress">
     <div class="progress__head"><span>${label}</span><span>${done} / ${total}</span></div>
     <div class="progress__track"><div class="progress__bar" style="width:${100 * done / total}%"></div></div></div>`;
@@ -59,7 +63,7 @@
     `<button class="option${a === chosen ? ' is-chosen' : ''}" data-a="${a}" aria-pressed="${a === chosen}"><span class="option__key" aria-hidden="true">${i + 1}</span><span class="option__text">${q.a[a]}</span><span class="option__icon"></span></button>`).join('')}</div>`;
   const review = list => list.map(({ q, chosen }) => `<li class="review__item">${picture(q)}<p class="review__q">${q.q}</p>
     ${chosen === undefined ? '' : `<p class="review__a review__a--bad">${ICON.bad}<span>Tvoje odpověď: ${chosen === null ? 'nezodpovězeno' : q.a[chosen]}</span></p>`}
-    <p class="review__a review__a--ok">${ICON.ok}<span>Správně: ${q.a[q.c]}</span></p></li>`).join('');
+    <p class="review__a review__a--ok">${ICON.ok}<span>Správně: ${q.a[q.c]}</span></p>${source(q)}</li>`).join('');
 
   function confirmBox(title, text, action, run) {
     const box = document.createElement('dialog');
@@ -143,7 +147,7 @@
         }
         $('.feedback').innerHTML = ok
           ? `<span class="feedback__msg feedback__msg--ok">${ICON.ok}Správně</span>`
-          : `<span class="feedback__msg feedback__msg--bad">${ICON.bad}<span>Správná odpověď: ${q.a[q.c]}</span></span>`;
+          : `<span class="feedback__msg feedback__msg--bad">${ICON.bad}<span>Správná odpověď: ${q.a[q.c]}${source(q)}</span></span>`;
         next.disabled = false;
         next.focus();
         if (ok) timer = setTimeout(ask, 800);
@@ -286,7 +290,7 @@
       $('.qlist').insertAdjacentHTML('beforeend', found.slice(shown, shown + PAGE).map(q => {
         const state = stateOf(progress[q.id]);
         return `<details class="qitem"><summary><span class="qitem__id">${q.id}</span><span class="qitem__q">${q.q}</span><span class="tag${TAGS[state]}">${STATES[state]}</span></summary>
-          <div class="qitem__body">${picture(q)}<ul>${q.a.map((a, i) => `<li class="review__a${i === q.c ? ' review__a--ok' : ''}">${i === q.c ? `${ICON.ok}<span><b>Správně:</b> ${a}</span>` : `<span class="qitem__gap"></span><span>${a}</span>`}</li>`).join('')}</ul></div></details>`;
+          <div class="qitem__body">${picture(q)}<ul>${q.a.map((a, i) => `<li class="review__a${i === q.c ? ' review__a--ok' : ''}">${i === q.c ? `${ICON.ok}<span><b>Správně:</b> ${a}</span>` : `<span class="qitem__gap"></span><span>${a}</span>`}</li>`).join('')}</ul>${source(q)}</div></details>`;
       }).join(''));
       shown += PAGE;
       $('[data-more]').hidden = shown >= found.length;
@@ -364,7 +368,7 @@
         <input type="file" accept=".json,application/json" hidden>
         <p class="helper">Načtená záloha se přidá jako nový profil. Stávající profily se nezmění.</p>
         <div role="status"></div></section>
-      <section class="section"><h2>Otázky</h2><p>${IDS.length} otázek Ministerstva vnitra platných od ${new Date(QUESTIONS.version + 'T12:00').toLocaleDateString('cs')}. Převzaté jsou z veřejných kopií, s originálem ministerstva zatím porovnané nejsou.</p></section>`;
+      <section class="section"><h2>Otázky</h2><p>${IDS.length} otázek Ministerstva vnitra platných od ${new Date(QUESTIONS.version + 'T12:00').toLocaleDateString('cs')}. Převzaté jsou z veřejných kopií, s originálem ministerstva zatím porovnané nejsou. Pilea není oficiální aplikace ministerstva.</p></section>`;
     main.querySelectorAll('[data-theme-name]').forEach(b => { b.onclick = () => {
       store.theme = b.dataset.themeName;
       save();
