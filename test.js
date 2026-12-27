@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const Q = require('./questions.js');
 const SRS = require('./srs.js');
+const EXAM = require('./exam.js');
 
 // Questions
 assert.deepStrictEqual(Q.items.map(q => q.id), Array.from({ length: 837 }, (_, i) => i + 1));
@@ -58,13 +59,30 @@ assert.strictEqual(SRS.answer(SRS.answer(once, true, 101), false, 102).l, 0);
 assert.strictEqual(SRS.today(new Date(2026, 2, 30)) - SRS.today(new Date(2026, 2, 28, 23, 59)), 2); // across the clock change
 assert.strictEqual(SRS.parse('2026-03-30'), SRS.today(new Date(2026, 2, 30, 0, 5)));
 
+// Mock exam
+for (let i = 0; i < 50; i++) {
+  const run = EXAM.draw(Q, 0);
+  assert.strictEqual(new Set(run.items.map(x => x.id)).size, 30);
+  assert.deepStrictEqual(Q.blocks.map((_, b) => run.items.filter(x => Q.block(Q.items[x.id - 1]) === b).length), [17, 5, 5, 3]);
+  assert(run.items.every(x => [...x.order].sort().join() === '0,1,2'));
+}
+const run = EXAM.draw(Q, 1000);
+const withRight = n => ({ ...run, ans: run.items.map(({ id }, i) => { const { c } = Q.items[id - 1]; return i < n ? c : i % 2 ? null : (c + 1) % 3; }) });
+for (const [n, permit, passed] of [[25, 'obecne', false], [26, 'obecne', true], [27, 'rozsirene', false], [28, 'rozsirene', true]]) {
+  const r = EXAM.result(Q, withRight(n), permit);
+  assert.deepStrictEqual([r.right, r.passed], [n, passed]);
+}
+assert.strictEqual(EXAM.msLeft(run, 1000), 40 * 60 * 1000);
+assert.strictEqual(EXAM.msLeft(run, 1000 + 40 * 60 * 1000), 0);
+assert.strictEqual(EXAM.msLeft(run, 1e12), 0);
+
 // Service worker: caches everything the app uses and deletes only its own old caches
 (async () => {
   const on = {}, deleted = [];
   let shell;
   const caches = {
     open: async () => ({ addAll: async list => { shell = list; } }),
-    keys: async () => ['salix-v9', 'pilea-v0', 'pilea-v1'],
+    keys: async () => ['salix-v9', 'pilea-v0', fs.readFileSync('sw.js', 'utf8').match(/PREFIX \+ '(.+)'/)[1].replace(/^/, 'pilea-')],
     delete: async k => deleted.push(k),
   };
   const ctx = vm.createContext({ caches, self: { addEventListener: (type, fn) => { on[type] = fn; } } });

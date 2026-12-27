@@ -419,7 +419,6 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px s
 .notice--error svg { fill: var(--error); }
 
 /* ---------- Modal ---------- */
-.modal { position: fixed; inset: 0; z-index: 100; background: var(--overlay); display: grid; place-items: center; padding: 16px; }
 .modal__box { background: var(--layer); width: 100%; max-width: 480px; }
 .modal__body { padding: 16px 16px 48px; }
 .modal__label { font-size: 12px; color: var(--text-2); letter-spacing: .32px; }
@@ -477,3 +476,47 @@ a.profiles__item:hover { color: var(--text); text-decoration: none; }
 .tips li + li { margin-top: 6px; }
 
 
+/* ---------- Questions with long text ---------- */
+.q { margin-bottom: 16px; }
+.q__text { font-size: 20px; line-height: 28px; outline: none; overflow-wrap: anywhere; }
+.q__img, .review__item img { display: block; max-width: 100%; max-height: 240px; margin: 0 auto 16px; padding: 8px; background: #fff; }
+.options--one { grid-template-columns: 1fr; }
+.options--one .option { align-items: flex-start; padding: 12px 40px 12px 44px; text-align: left; }
+.options--one .option__key { top: 14px; left: 12px; }
+.options--one .option__icon { top: 14px; right: 12px; }
+.options--one .option__text { font-size: 16px; line-height: 24px; }
+.option.is-chosen { box-shadow: inset 0 0 0 2px var(--interactive); background: var(--layer-selected); }
+.review { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.review__item { background: var(--layer); padding: 16px; }
+.review__q { margin: 0 0 8px; font-weight: 600; }
+.review__a { display: flex; gap: 8px; margin: 4px 0 0; }
+.review__a svg { flex: none; width: 20px; height: 20px; }
+.review__a--ok svg { fill: var(--success); }
+.review__a--bad svg { fill: var(--error); }
+
+/* ---------- Exam ---------- */
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.facts b { font-family: var(--mono); font-weight: 400; }
+.exam__top { display: flex; justify-content: space-between; margin-bottom: 16px; color: var(--text-2); }
+.exam__clock b { font-family: var(--mono); font-weight: 400; color: var(--text); }
+.exam__actions { margin: 16px 0; }
+.exam__nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; margin-bottom: 16px; }
+.exam__nav button { height: 40px; border: 0; background: var(--layer); color: var(--text-2); font-family: var(--mono); cursor: pointer; }
+.exam__nav button:hover { background: var(--layer-hover); }
+.exam__nav .is-done { background: var(--layer-selected); color: var(--text); box-shadow: inset 0 -3px 0 var(--interactive); }
+.exam__nav [aria-current] { outline: 2px solid var(--text); outline-offset: -2px; }
+.result__pct small { font-size: 20px; }
+
+/* ---------- Forms ---------- */
+.form { display: grid; gap: 24px; max-width: 480px; }
+.form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.form legend { padding: 0; }
+.radios { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.radio { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--layer); cursor: pointer; }
+.radio small { display: block; font-size: 12px; color: var(--text-2); }
+.radio input { accent-color: var(--interactive); width: 18px; height: 18px; margin: 0; }
+.profiles__row { display: flex; gap: 1px; }
+.profiles__row .profiles__item { flex: 1; min-width: 0; }
+.profiles__row .btn { background: var(--layer); min-height: 64px; }
+dialog.modal__box { border: 0; padding: 0; color: var(--text); }
+dialog.modal__box::backdrop { background: var(--overlay); }

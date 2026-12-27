@@ -1,9 +1,9 @@
 // Offline support: serve cached files first, refresh the cache in the background. Change the cache name with every release.
 importScripts('questions.js');
 const PREFIX = 'pilea-';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const FONTS = ['sans-latin-300', 'sans-latin-400', 'sans-latin-600', 'sans-latin-ext-300', 'sans-latin-ext-400', 'sans-latin-ext-600', 'mono-latin-400', 'mono-latin-ext-400'];
-const SHELL = ['./', 'index.html', 'styles.css', 'questions.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+const SHELL = ['./', 'index.html', 'styles.css', 'questions.js', 'srs.js', 'exam.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   ...FONTS.map(f => `fonts/ibm-plex-${f}-normal.woff2`),
   ...new Set(QUESTIONS.items.filter(q => q.img).map(q => `images/${q.img}.webp`))];
 

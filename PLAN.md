@@ -1,7 +1,7 @@
 # Pilea: plán
 
 Příprava na teoretickou část zkoušky odborné způsobilosti pro zbrojní oprávnění.
-Stav: schváleno 27. 12. 2026. **Hotové úlohy: 0, 1, 2, 4.** Další na řadě: 2b a 3. Test: `node test.js`.
+Stav: schváleno 27. 12. 2026. **Hotové úlohy: 0, 1, 2, 2b, 3, 4, 5, 6.** Další na řadě: 7. Úloha 2c čeká na web MV. Test: `node test.js`.
 
 ## 1. Fakta o zkoušce
 
@@ -89,6 +89,14 @@ Jdou po sobě; úlohy 5 až 7 sahají do stejného `app.js`, proto ne souběžn�
 | 9 | Závěrečná kontrola a nasazení | Průchod na telefonu, přístupnost, revize kódu | **Opus** kontrola, Haiku testy | 7, 8 |
 
 První použitelná verze je po úloze 6. Paragrafy (8) ji neblokují.
+
+**Jak dopadly úlohy 2b, 3, 5 a 6**
+- Bezpečné zacházení je 56 otázek: 562–596, 780–799 a 696. Výběr je náš (`block` v `questions.js`).
+- Otázka je „umím“ po správné odpovědi ve dvou různých dnech. Opakuje se po 1, 3, 7, 16 a 35 dnech, chyba ji vrací na začátek.
+- Poslední pětina času do zkoušky je jen na opakování. Bez data přibývá 20 nových otázek denně.
+- Nová otázka se rovnou ptá, bez úvodní karty z DESIGN-FUNDAMENTALS (u stovek otázek by zdvojnásobila čas).
+- Zodpovězené otázky ze zkoušky se počítají i do učení.
+- Paragraf po chybě doplní úloha 8.
 
 ## 7. Rizika
 
