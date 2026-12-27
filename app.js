@@ -37,7 +37,7 @@
   }
   const me = () => store.profiles.find(p => p.id === store.active);
   // shortcut: the last tab to save wins, merge progress if people start using two tabs at once.
-  addEventListener('storage', e => { if (e.key === KEY) { store = load(); render(); } });
+  addEventListener('storage', e => { if (e.key === KEY) { store = load(); applyTheme(); render(); } });
 
   function record(id, ok) {
     const p = me();
@@ -51,7 +51,7 @@
 
   const head = (title, text = '') => `<div class="page-head"><h1>${title}</h1>${text && `<p>${text}</p>`}</div>`;
   const warning = () => (saveFailed ? '<div class="notice notice--error" role="alert"><div>Postup se nedaří uložit. Prohlížeč má plné nebo zakázané úložiště.</div></div>' : '');
-  const picture = q => (q.img ? `<img class="q__img" src="images/${q.img}.webp" alt="Obrázek k otázce">` : '');
+  const picture = q => (q.img ? `<img class="q__img" loading="lazy" src="images/${q.img}.webp" alt="Obrázek k otázce">` : '');
   const progressBar = (label, done, total) => `<div class="progress">
     <div class="progress__head"><span>${label}</span><span>${done} / ${total}</span></div>
     <div class="progress__track"><div class="progress__bar" style="width:${100 * done / total}%"></div></div></div>`;
@@ -179,8 +179,7 @@
       <div class="notice"><div>Test vybírá ze všech ${IDS.length} otázek, i z těch, které ještě neznáš. Otázky na bezpečné zacházení jsme vybrali sami, ministerstvo je zvlášť neoznačuje.</div></div>
       <div class="practice__start"><button class="btn btn--primary" data-start>Začít zkoušku${ICON.next}</button></div>
       <p class="helper">Čas běží, i když aplikaci zavřeš. Výsledek uvidíš až na konci.</p>
-      ${p.exams.length ? `<section class="section"><h2>Předchozí zkoušky</h2><div class="table-wrap"><table class="table table--mistakes"><thead><tr><th>Datum</th><th>Správně</th><th>Výsledek</th></tr></thead><tbody>${
-        p.exams.slice(-10).reverse().map(x => `<tr><td>${new Date(x.t).toLocaleDateString('cs')}</td><td>${x.right} z 30</td><td>${x.passed ? 'Splněno' : 'Nesplněno'}</td></tr>`).join('')}</tbody></table></div></section>` : ''}`;
+      ${p.exams.length ? `<section class="section"><h2>Poslední zkoušky</h2>${examTable(p.exams.slice(-3))}<p><a href="#/statistiky">Všechny výsledky</a></p></section>` : ''}`;
     $('[data-start]').onclick = () => { p.run = EXAM.draw(QUESTIONS, Date.now()); save(); examRun(); };
   }
 
@@ -258,6 +257,157 @@
     scrollTo(0, 0);
   }
 
+  const examTable = exams => `<div class="table-wrap"><table class="table table--mistakes"><thead><tr><th>Datum</th><th>Správně</th><th>Výsledek</th></tr></thead><tbody>${
+    [...exams].reverse().map(x => `<tr><td>${new Date(x.t).toLocaleDateString('cs')}</td><td>${x.right} z 30</td><td>${x.passed ? 'Splněno' : 'Nesplněno'}</td></tr>`).join('')}</tbody></table></div>`;
+
+  // ---------- Questions ----------
+  const PAGE = 50;
+  const STATES = { nove: 'Nové', ucim: 'Učím se', umim: 'Umím' };
+  const TAGS = { nove: '', ucim: ' tag--yellow', umim: ' tag--green' };
+  const stateOf = p => (!p ? 'nove' : SRS.isLearned(p) ? 'umim' : 'ucim');
+  const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const filter = { text: '', block: '', state: '' }; // kept while the app is open
+  let searchable; // built on the first visit
+
+  function questionsView() {
+    const { progress } = me();
+    searchable ??= QUESTIONS.items.map(q => plain([q.q, ...q.a].join(' ')));
+    const choices = (list, value) => ['<option value="">Vše</option>', ...list.map(([k, v]) => `<option value="${k}" ${String(k) === value ? 'selected' : ''}>${v}</option>`)].join('');
+    main.innerHTML = head('Otázky') + `
+      <form class="filters" role="search">
+        <div class="filters__text"><label class="label" for="q-text">Hledat text nebo číslo</label><input class="text-input" type="search" id="q-text" value="${esc(filter.text)}" autocomplete="off"></div>
+        <div><label class="label" for="q-block">Blok zkoušky</label><select class="text-input" id="q-block">${choices(QUESTIONS.blocks.map(([name], b) => [b, name]), filter.block)}</select></div>
+        <div><label class="label" for="q-state">Stav</label><select class="text-input" id="q-state">${choices(Object.entries(STATES), filter.state)}</select></div>
+      </form>
+      <p class="counter" role="status"></p><div class="qlist"></div>
+      <button class="btn btn--tertiary" data-more>Zobrazit další</button>`;
+    let found, shown;
+    const more = () => {
+      $('.qlist').insertAdjacentHTML('beforeend', found.slice(shown, shown + PAGE).map(q => {
+        const state = stateOf(progress[q.id]);
+        return `<details class="qitem"><summary><span class="qitem__id">${q.id}</span><span class="qitem__q">${q.q}</span><span class="tag${TAGS[state]}">${STATES[state]}</span></summary>
+          <div class="qitem__body">${picture(q)}<ul>${q.a.map((a, i) => `<li class="review__a${i === q.c ? ' review__a--ok' : ''}">${i === q.c ? `${ICON.ok}<span><b>Správně:</b> ${a}</span>` : `<span class="qitem__gap"></span><span>${a}</span>`}</li>`).join('')}</ul></div></details>`;
+      }).join(''));
+      shown += PAGE;
+      $('[data-more]').hidden = shown >= found.length;
+    };
+    const search = () => {
+      Object.assign(filter, { text: $('#q-text').value, block: $('#q-block').value, state: $('#q-state').value });
+      const words = plain(filter.text).split(/\s+/).filter(Boolean);
+      const number = /^\d+$/.test(filter.text.trim()) ? Number(filter.text) : null;
+      found = QUESTIONS.items.filter((q, i) => (q.id === number || words.every(w => searchable[i].includes(w)))
+        && (filter.block === '' || QUESTIONS.block(q) === Number(filter.block))
+        && (filter.state === '' || stateOf(progress[q.id]) === filter.state));
+      if (number) found.sort((a, b) => (b.id === number) - (a.id === number));
+      shown = 0;
+      $('.counter').textContent = found.length ? questions(found.length) : 'Nic neodpovídá. Zkus kratší text nebo zruš filtr.';
+      $('.qlist').innerHTML = '';
+      more();
+    };
+    $('form').onsubmit = e => e.preventDefault();
+    $('form').oninput = search;
+    $('[data-more]').onclick = () => {
+      const from = shown;
+      more();
+      main.querySelectorAll('.qitem summary')[from].focus(); // the button may have just disappeared
+    };
+    search();
+  }
+
+  // ---------- Statistics ----------
+  function statsView() {
+    const { progress, exams } = me();
+    const rows = QUESTIONS.blocks.map(([name]) => ({ name, total: 0, learned: 0, ok: 0, bad: 0 }));
+    for (const q of QUESTIONS.items) {
+      const row = rows[QUESTIONS.block(q)];
+      const p = progress[q.id];
+      row.total++;
+      if (p) { row.ok += p.ok; row.bad += p.bad; row.learned += SRS.isLearned(p); }
+    }
+    const sum = key => rows.reduce((n, r) => n + r[key], 0);
+    const answers = sum('ok') + sum('bad');
+    const pct = r => (r.ok + r.bad ? Math.round(100 * r.ok / (r.ok + r.bad)) : null);
+    if (!answers && !exams.length) {
+      main.innerHTML = head('Statistiky') + '<div class="empty"><h2>Zatím tu nic není</h2><p>Čísla se objeví po prvních odpovědích.</p><a class="btn btn--primary" href="#/uceni">Začít se učit' + ICON.next + '</a></div>';
+      return;
+    }
+    main.innerHTML = head('Statistiky') + `
+      <div class="tiles">
+        <div class="tile"><span>Odpovědí</span><b>${answers}</b></div>
+        <div class="tile"><span>Úspěšnost</span><b>${answers ? pct({ ok: sum('ok'), bad: sum('bad') }) + ' %' : '–'}</b></div>
+        <div class="tile"><span>Umím</span><b>${sum('learned')}</b></div>
+        <div class="tile"><span>Splněné zkoušky</span><b>${exams.filter(x => x.passed).length} z ${exams.length}</b></div>
+      </div>
+      <section class="section"><h2>Podle bloků zkoušky</h2><div class="table-wrap"><table class="table table--mistakes"><thead><tr><th>Blok</th><th>Umím</th><th>Úspěšnost</th></tr></thead><tbody>${rows.map(r =>
+        `<tr><td>${r.name}</td><td>${r.learned} z ${r.total}</td><td>${pct(r) === null ? '–' : `<div class="acc"><div class="acc__track"><div class="acc__bar" style="width:${pct(r)}%"></div></div><span class="acc__val">${pct(r)} %</span></div>`}</td></tr>`).join('')}</tbody></table></div>
+        <p class="helper">Úspěšnost počítá všechny odpovědi z učení i ze zkoušek.</p></section>
+      <section class="section"><h2>Zkoušky nanečisto</h2>${exams.length ? examTable(exams) : '<p>Zatím žádná. <a href="#/zkouska">Zkusit zkoušku</a></p>'}</section>`;
+  }
+
+  // ---------- Settings ----------
+  const THEMES = { system: 'Podle systému', light: 'Světlý', dark: 'Tmavý' };
+  const themeName = () => (Object.hasOwn(THEMES, store.theme ?? '') ? store.theme : 'system');
+  function applyTheme() {
+    if (themeName() === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = themeName();
+  }
+
+  function settingsView() {
+    const p = me();
+    main.innerHTML = head('Nastavení') + warning() + `
+      <section><h2 class="h2">Zkouška</h2><p>${PERMITS[p.permit]} oprávnění, ${p.exam ? `zkouška ${new Date(p.exam + 'T12:00').toLocaleDateString('cs')}` : 'datum zkoušky není zadané'}.</p>
+        <a class="btn btn--tertiary" href="#/profily/${p.id}">Změnit${ICON.next}</a></section>
+      <section class="section"><h2 id="theme">Vzhled</h2><div class="switcher" role="group" aria-labelledby="theme">${Object.entries(THEMES).map(([k, v]) =>
+        `<button class="switcher__btn${k === themeName() ? ' is-selected' : ''}" data-theme-name="${k}" aria-pressed="${k === themeName()}">${v}</button>`).join('')}</div></section>
+      <section class="section"><h2>Záloha postupu</h2><p>Postup je jen v tomto prohlížeči. Se zálohou ho nepřijdeš při vymazání dat a přeneseš ho do jiného zařízení.</p>
+        <div class="btn-row btn-row--spaced"><button class="btn btn--primary" data-export>Uložit zálohu</button><button class="btn btn--tertiary" data-import>Načíst zálohu</button></div>
+        <input type="file" accept=".json,application/json" hidden>
+        <p class="helper">Načtená záloha se přidá jako nový profil. Stávající profily se nezmění.</p>
+        <div role="status"></div></section>
+      <section class="section"><h2>Otázky</h2><p>${IDS.length} otázek Ministerstva vnitra platných od ${new Date(QUESTIONS.version + 'T12:00').toLocaleDateString('cs')}. Převzaté jsou z veřejných kopií, s originálem ministerstva zatím porovnané nejsou.</p></section>`;
+    main.querySelectorAll('[data-theme-name]').forEach(b => { b.onclick = () => {
+      store.theme = b.dataset.themeName;
+      save();
+      applyTheme();
+      settingsView();
+      $(`[data-theme-name="${store.theme}"]`).focus();
+    }; });
+    const status = (text, ok) => { $('[role=status]').innerHTML = `<div class="notice ${ok ? 'notice--ok' : 'notice--error'}"><div>${esc(text)}</div></div>`; };
+    $('[data-export]').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([BACKUP.write(p)], { type: 'application/json' }));
+      a.download = `pilea-zaloha-${new Date(SRS.today() * 864e5).toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+    };
+    const input = $('input[type=file]');
+    $('[data-import]').onclick = () => input.click();
+    input.onchange = async () => {
+      const [file] = input.files;
+      input.value = ''; // the same file can be picked again
+      if (!file) return;
+      try {
+        if (file.size > 5e6) throw new Error('Tohle není záloha z Pilei.');
+        const profile = BACKUP.read(await file.text(), QUESTIONS, EXAM.PASS);
+        if (store.profiles.some(x => x.name === profile.name)) profile.name = profile.name.slice(0, 31) + ' (záloha)'; // fits the 40 characters of the form
+        const before = store.active;
+        const added = { id: Date.now().toString(36), ...profile };
+        store.profiles.push(added);
+        store.active = added.id;
+        save();
+        if (saveFailed) {
+          store.profiles.pop();
+          store.active = before;
+          save();
+          throw new Error('Záloha se do úložiště prohlížeče nevešla, nic se nezměnilo.');
+        }
+        if (location.hash === '#/nastaveni') { render(); status(`Přidáno a přepnuto na profil ${added.name}.`, true); }
+      } catch (e) {
+        if (location.hash === '#/nastaveni') status(e.message, false);
+      }
+    };
+  }
+
   // ---------- Profiles ----------
   function profilesView(arg) {
     const editing = store.profiles.find(p => p.id === arg);
@@ -308,13 +458,12 @@
   }
 
   // ---------- Routes ----------
-  const soon = (title, text) => () => { main.innerHTML = `${head(title)}<div class="empty"><p>${text}</p></div>`; };
   const VIEWS = {
     uceni: ['Učení', learnView],
     zkouska: ['Zkouška nanečisto', examView],
-    otazky: ['Otázky', soon('Otázky', `Přehled všech ${IDS.length} otázek se připravuje.`)],
-    statistiky: ['Statistiky', soon('Statistiky', 'Přehled podle bloků zkoušky se připravuje.')],
-    nastaveni: ['Nastavení', soon('Nastavení', 'Vzhled a záloha postupu se připravují. Oprávnění a datum zkoušky změníš v <a href="#/profily">profilu</a>.')],
+    otazky: ['Otázky', questionsView],
+    statistiky: ['Statistiky', statsView],
+    nastaveni: ['Nastavení', settingsView],
     profily: ['Profily', profilesView],
   };
 
@@ -335,9 +484,10 @@
   }
 
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.matches('input') || document.querySelector('dialog[open]')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.matches('input, select') || document.querySelector('dialog[open]')) return;
     onKey(e);
   });
   addEventListener('hashchange', () => { document.querySelector('dialog')?.close(); render(); if (!main.contains(document.activeElement)) main.focus(); });
+  applyTheme();
   render();
 })();

@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const Q = require('./questions.js');
 const SRS = require('./srs.js');
 const EXAM = require('./exam.js');
+const BACKUP = require('./backup.js');
 
 // Questions
 assert.deepStrictEqual(Q.items.map(q => q.id), Array.from({ length: 837 }, (_, i) => i + 1));
@@ -75,6 +76,27 @@ for (const [n, permit, passed] of [[25, 'obecne', false], [26, 'obecne', true], 
 assert.strictEqual(EXAM.msLeft(run, 1000), 40 * 60 * 1000);
 assert.strictEqual(EXAM.msLeft(run, 1000 + 40 * 60 * 1000), 0);
 assert.strictEqual(EXAM.msLeft(run, 1e12), 0);
+
+// Backup: what is written can be read back, anything else is refused
+const profile = {
+  id: 'x', name: 'Jana <b>', permit: 'rozsirene', exam: '2026-03-30', run,
+  progress: { 1: once, 837: SRS.answer(undefined, false, 100) },
+  exams: [{ t: 1000, right: 28, blocks: [16, 5, 5, 2], need: 28, passed: true }],
+};
+const { id: _, ...expected } = { ...profile, run: null };
+const readBack = text => BACKUP.read(text, Q, EXAM.PASS);
+assert.deepStrictEqual(readBack(BACKUP.write(profile)), expected);
+const spoil = change => { const f = JSON.parse(BACKUP.write(profile)); change(f, f.profile); return JSON.stringify(f); };
+const refused = [
+  '', 'null', '[]', '{}', BACKUP.write(profile).slice(0, -5),
+  spoil(f => { f.app = 'salix'; }), spoil(f => { f.version = 2; }), spoil(f => { f.profile = null; }),
+  spoil((f, p) => { p.name = ' '; }), spoil((f, p) => { p.name = 5; }), spoil((f, p) => { p.permit = 'toString'; }),
+  spoil((f, p) => { p.exam = '2026-02-30'; }), spoil((f, p) => { p.exam = null; }),
+  spoil((f, p) => { p.progress = []; }), spoil((f, p) => { p.progress[838] = once; }), spoil((f, p) => { p.progress.abc = once; }),
+  spoil((f, p) => { p.progress[1].due = '<img>'; }), spoil((f, p) => { p.progress[1] = null; }), spoil((f, p) => { p.progress[1].l = -1; }),
+  spoil((f, p) => { p.exams = {}; }), spoil((f, p) => { p.exams[0].right = '<b>'; }), spoil((f, p) => { p.exams[0].blocks = [1]; }), spoil((f, p) => { p.exams[0].t = 1e300; }),
+];
+refused.forEach((text, i) => assert.throws(() => readBack(text), /Pilei|poškozená/, `bad backup ${i} was accepted`));
 
 // Service worker: caches everything the app uses and deletes only its own old caches
 (async () => {

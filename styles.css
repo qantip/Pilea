@@ -520,3 +520,23 @@ a.profiles__item:hover { color: var(--text); text-decoration: none; }
 .profiles__row .btn { background: var(--layer); min-height: 64px; }
 dialog.modal__box { border: 0; padding: 0; color: var(--text); }
 dialog.modal__box::backdrop { background: var(--overlay); }
+
+/* ---------- Question list ---------- */
+.filters__text { flex: 1 1 280px; }
+select.text-input { cursor: pointer; }
+.counter { margin: 0 0 8px; }
+.qlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin-bottom: 16px; }
+.qitem { background: var(--layer); }
+.qitem summary { display: flex; gap: 16px; align-items: flex-start; padding: 12px 16px; cursor: pointer; list-style: none; }
+.qitem summary::-webkit-details-marker { display: none; }
+.qitem summary:hover { background: var(--layer-hover); }
+.qitem__id { flex: none; width: 28px; font-family: var(--mono); color: var(--text-helper); }
+.qitem__q { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.qitem .tag { flex: none; }
+.tag--yellow { background: var(--warning-bg); color: var(--text); }
+.qitem__body { padding: 4px 16px 16px; }
+.qitem__body ul { list-style: none; margin: 0; padding: 0; }
+.qitem__gap { flex: none; width: 20px; }
+.acc__bar { background: var(--interactive); }
+.h2 { font-size: 20px; line-height: 28px; margin-bottom: 16px; }
+@media (max-width: 672px) { .acc__track { display: none; } }
