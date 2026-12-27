@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const Q = require('./questions.js');
+const SRS = require('./srs.js');
 
 // Questions
 assert.deepStrictEqual(Q.items.map(q => q.id), Array.from({ length: 837 }, (_, i) => i + 1));
@@ -15,6 +16,47 @@ for (const q of Q.items) {
 }
 assert.strictEqual(Q.items.filter(q => q.img).length, 71);
 assert.deepStrictEqual(fs.readdirSync('images').sort(), [...new Set(Q.items.filter(q => q.img).map(q => `${q.img}.webp`))].sort());
+
+assert.deepStrictEqual(Q.blocks.map((_, b) => Q.items.filter(q => Q.block(q) === b).length), [613, 130, 56, 38]);
+
+// Learning plan
+const ids = SRS.order(Q);
+assert.strictEqual(new Set(ids).size, 837);
+assert.deepStrictEqual(Q.blocks.map((_, b) => ids.slice(0, 30).filter(id => Q.block(Q.items[id - 1]) === b).length), [17, 5, 5, 3]);
+
+// A learner who does all of each day's work and knows a question with the given chance.
+function simulate(days, chance) {
+  let seed = 1;
+  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const progress = {}, load = [];
+  for (let day = 100; day < 100 + days; day++) {
+    let asked = 0, batch;
+    while ((batch = SRS.session(SRS.plan(ids, progress, day, 100 + days), 20)).length) {
+      for (const id of batch) { progress[id] = SRS.answer(progress[id], rand() < chance, day); asked++; }
+      assert(asked < 5000, 'the day never ends');
+    }
+    load.push(asked);
+  }
+  return { progress, load, learned: ids.filter(id => SRS.isLearned(progress[id])).length };
+}
+for (const [days, chance, learned, busiest] of [[3, 1, 837, 840], [14, 1, 837, 260], [60, 1, 837, 90], [14, 0.75, 600, 450], [60, 0.75, 600, 160]]) {
+  const r = simulate(days, chance);
+  assert.strictEqual(Object.keys(r.progress).length, 837, `${days} days: some questions were never asked`);
+  assert(r.learned >= learned, `${days} days: learned only ${r.learned}`);
+  assert(Math.max(...r.load) <= busiest, `${days} days: load ${r.load}`);
+  if (process.argv.includes('-v')) console.log(days, chance, 'learned', r.learned, 'load', r.load.join(' '));
+}
+assert.strictEqual(SRS.plan(ids, {}, 100, null).fresh.length, 20);
+assert.strictEqual(SRS.plan(ids, {}, 100, 90).fresh.length, 20); // date in the past works like no date
+assert.strictEqual(SRS.plan(ids, {}, 100, 90).daysLeft, null);
+assert.strictEqual(SRS.plan(ids, {}, 100, 100).fresh.length, 0); // nothing new on the exam day
+assert.strictEqual(SRS.plan(ids, {}, 100, 101).fresh.length, 837);
+const once = SRS.answer(undefined, true, 100);
+assert.deepStrictEqual(once, { l: 1, due: 101, first: 100, ok: 1, bad: 0 });
+assert.strictEqual(SRS.answer(once, true, 100).l, 1); // the same day again doesn't count
+assert.strictEqual(SRS.answer(SRS.answer(once, true, 101), false, 102).l, 0);
+assert.strictEqual(SRS.today(new Date(2026, 2, 30)) - SRS.today(new Date(2026, 2, 28, 23, 59)), 2); // across the clock change
+assert.strictEqual(SRS.parse('2026-03-30'), SRS.today(new Date(2026, 2, 30, 0, 5)));
 
 // Service worker: caches everything the app uses and deletes only its own old caches
 (async () => {

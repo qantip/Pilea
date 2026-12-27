@@ -4,6 +4,13 @@
 const QUESTIONS = {
   version: '2026-01-01',
   topics: ['Zákon o zbraních a střelivu', 'Prováděcí právní předpisy', 'Jiné právní předpisy', 'Nauka o zbraních a střelivu', 'Zdravotnické minimum'],
+  // Exam blocks and how many questions the test takes from each (government regulation 238/2025, § 12).
+  blocks: [['Právní předpisy', 17], ['Nauka o zbraních a střelivu', 5], ['Bezpečné zacházení', 5], ['Zdravotnické minimum', 3]],
+  // The ministry has no topic for safe handling. We picked the questions that name its rules or are about safe use of ammunition.
+  block(q) {
+    if (q.id >= 562 && q.id <= 596 || q.id >= 780 && q.id <= 799 || q.id === 696) return 2;
+    return q.t < 3 ? 0 : q.t === 3 ? 1 : 3;
+  },
   items: [
     {"id": 1, "t": 0, "q": "Právo nabývat, držet a nosit zbraně je zaručeno:", "a": ["Ústavou České republiky, a tedy každému zletilému občanu České republiky.", "Listinou základních práv a svobod a zákonem o zbraních a střelivu, a to příslušníkům ozbrojených sil a bezpečnostních sborů.", "za podmínek stanovených zákonem o zbraních a střelivu."], "c": 2},
     {"id": 2, "t": 0, "q": "Zákon o zbraních a střelivu:", "a": ["upravuje nakládání se zbraněmi a střelivem, provozování střelnic a výkon státní správy v oblasti zbraní.", "zapracovává příslušné předpisy Evropské unie, zároveň navazuje na přímo použitelné předpisy Organizace spojených národů a upravuje zahraniční obchod se strojním zařízením využitelným pro zbrojní výrobu.", "upravuje nakládání se zbraněmi, střelivem a municí a výkon státní správy v oblasti zbraní, střeliva a munice."], "c": 0},

@@ -1,36 +1,67 @@
-// Learning algorithm: letter scores, review dates and when a new letter may be introduced. No DOM; tested by test.js.
-// A letter's progress is { s: score 0..100, due: ms, lapsed?: true }.
+// Learning plan: what to ask today so that every question is learned before the exam. No DOM; tested by test.js.
+// Days are whole calendar days (numbers), so a day's work doesn't shift with the hour.
+// Progress of one question: { l: level, due: day, first: day it was first asked, ok, bad: number of answers }.
 const SRS = (() => {
   'use strict';
-  const DAY = 864e5;
-  // From this score on a letter counts as learned (about 9 right answers in a row). A miss at any score drops below it.
-  const SOLID = 70;
-  const KNOWN = 90;
-  // New letters also wait while this many learned letters are overdue, e.g. after a long break.
-  const BACKLOG = 5;
+  // Days until the next review at level 1, 2, … Reviews that fall after the exam simply don't happen.
+  const INTERVALS = [1, 3, 7, 16, 35];
+  // Right on two different days. One right answer proves little when a guess succeeds every third time.
+  const LEARNED = 2;
+  const NEW_WITHOUT_DATE = 20;
 
-  const gain = s => 1.5 + (100 - s) * 0.1;
-  const loss = s => s * 0.4;
-  // Learned letters return after 1 day (at SOLID) up to 21 days (at 100).
-  const interval = s => (s < SOLID ? 0 : DAY * (1 + 20 * (s - SOLID) / (100 - SOLID)));
-  const isDue = (p, now) => p.s < SOLID || p.due <= now;
+  const today = (d = new Date()) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+  const parse = iso => (iso ? Date.parse(iso + 'T00:00:00Z') / 864e5 : null);
+  const isLearned = p => !!p && p.l >= LEARNED;
 
-  function bump(p, ok, now) {
-    // A right answer before the review date proves little, so cramming can't push a letter weeks away.
-    if (ok && !isDue(p, now)) return p;
-    const s = Math.max(0, Math.min(100, ok ? p.s + gain(p.s) : p.s - loss(p.s)));
-    const next = { s, due: now + (ok ? interval(s) : 0) };
-    if (s < SOLID && (p.lapsed || p.s >= SOLID)) next.lapsed = true; // was learned, now forgotten
+  function answer(p, ok, day) {
+    const next = p ? { ...p } : { l: 0, due: day, first: day, ok: 0, bad: 0 };
+    if (!ok) return { ...next, l: 0, due: day, bad: next.bad + 1 };
+    next.ok++;
+    // A right answer before the review date doesn't count, so cramming can't push a question weeks away.
+    if (next.due <= day) {
+      next.l++;
+      next.due = day + INTERVALS[Math.min(next.l, INTERVALS.length) - 1];
+    }
     return next;
   }
 
-  // How many new letters may be added, given the progress of all introduced ones.
-  function room(ps, limit, now) {
-    if (ps.some(p => p.lapsed)) return 0;
-    if (ps.filter(p => p.s >= SOLID && p.due <= now).length >= BACKLOG) return 0;
-    return Math.max(0, limit - ps.filter(p => p.s < SOLID).length);
+  // New questions come in the proportions of the exam, so every block is started from the first day.
+  function order(Q) {
+    const seen = Q.blocks.map(() => 0);
+    return Q.items
+      .map(q => { const b = Q.block(q); return { id: q.id, at: (seen[b]++ + 0.5) / Q.blocks[b][1] }; })
+      .sort((a, b) => a.at - b.at).map(x => x.id);
   }
 
-  return { SOLID, KNOWN, isDue, bump, room };
+  // Work left for today: reviews that are due and new questions. exam: day of the exam or null.
+  function plan(ids, progress, day, exam) {
+    const due = ids.filter(id => progress[id] && progress[id].due <= day)
+      .sort((a, b) => progress[a].due - progress[b].due || progress[a].l - progress[b].l);
+    const unseen = ids.filter(id => !progress[id]);
+    const startedToday = ids.filter(id => progress[id]?.first === day).length;
+    const daysLeft = exam === null || exam < day ? null : exam - day;
+    let quota = NEW_WITHOUT_DATE;
+    if (daysLeft === 0) quota = 0;
+    else if (daysLeft !== null) {
+      // The last fifth of the time, at least one day, is kept for reviews.
+      const forNew = Math.max(1, daysLeft - Math.max(1, Math.round(daysLeft / 5)));
+      quota = Math.ceil((unseen.length + startedToday) / forNew);
+    }
+    return { due, fresh: unseen.slice(0, Math.max(0, quota - startedToday)), daysLeft };
+  }
+
+  // One sitting: reviews and new questions evenly mixed, in the same ratio as in the whole day's work.
+  function session({ due, fresh }, size) {
+    const total = due.length + fresh.length;
+    const out = [];
+    let d = 0, f = 0;
+    while (out.length < Math.min(size, total)) {
+      if (f >= fresh.length || (d < due.length && d * fresh.length <= f * due.length)) out.push(due[d++]);
+      else out.push(fresh[f++]);
+    }
+    return out;
+  }
+
+  return { today, parse, isLearned, answer, order, plan, session };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
