@@ -20,7 +20,7 @@ Zdroj: [zákon č. 90/2024 Sb.](https://www.zakonyprolidi.cz/cs/2024-90) a [nař
 **Soubor otázek:** 837 otázek platných od 1. 1. 2026: 561 zákon o zbraních, 48 prováděcí předpisy, 39 jiné předpisy, 151 nauka, 38 zdravotnické minimum. 71 otázek má obrázek (34 různých).
 
 **Původ:** web MV je po kyberútoku mimo provoz, proto je `questions.js` sloučený ze dvou veřejných kopií: [Střelecká škola Fišer](https://www.strelecka-skola.cz/testove-otazky-2026) (základ textu) a [zbranekvalitne.cz](https://zbranekvalitne.cz/zbrojni-prukaz/testove-otazky?verze=20260101) (kontrola).
-- Správná odpověď se shoduje u 835 otázek. U 716 a 717 ji druhá kopie nevyznačuje, platí tedy jen podle první.
+- Správná odpověď se shoduje u 835 otázek. U 716 a 717 ji druhá kopie nevyznačuje; potvrdil ji třetí zdroj (yurkap.com, jen kontrola, nic převzato).
 - Text se lišil u 85 otázek jen chybami převodu z PDF (chybějící háčky, „ti“, závorky); opraveno.
 - **Zbývá porovnat s originálem MV**, až web poběží. Do té doby není jisté, že kopie obsahují poslední aktualizaci.
 
