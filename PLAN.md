@@ -1,7 +1,7 @@
 # Pilea: plán
 
 Příprava na teoretickou část zkoušky odborné způsobilosti pro zbrojní oprávnění.
-Stav: schváleno 27. 12. 2026. **Hotové úlohy: 0 až 8 a kontrola z úlohy 9.** Zbývá nasazení na GitHub Pages (jako Salix): repozitář musí být veřejný, u soukromého to tarif nedovolí. Úloha 2c čeká na web MV. Test: `node test.js`.
+Stav: schváleno 27. 12. 2026. **Hotové úlohy: 0 až 9.** Zbývá zkouška na skutečném telefonu. Nasazeno 27. 12. 2026 na https://qantip.github.io/Pilea/ (GitHub Pages, větev `main`, repozitář proto musí zůstat veřejný). Úloha 2c čeká na web MV. Test: `node test.js`.
 
 ## 1. Fakta o zkoušce
 
@@ -104,7 +104,7 @@ První použitelná verze je po úloze 6. Paragrafy (8) ji neblokují.
 - Návrhy od Sonnetu dokládá doslovná citace; každý se porovnal s textem předpisu a sporné přečetl Opus.
 - **Rozpor v klíči ministerstva:** otázky 185 a 186 uvádějí pokutu do 50 000 Kč, zákon č. 90/2024 Sb. v § 142 odst. 6 písm. c) 100 000 Kč. Aplikace drží klíč ministerstva a zdroj u nich neukazuje. Ověřit, až web MV poběží.
 
-**Vydání nové verze:** zvednout číslo v `CACHE` v `sw.js`, jinak se k uživatelům nedostane.
+**Vydání nové verze:** zvednout číslo v `CACHE` v `sw.js`, jinak se k uživatelům nedostane, a nahrát do `main`.
 
 ## 7. Rizika
 
